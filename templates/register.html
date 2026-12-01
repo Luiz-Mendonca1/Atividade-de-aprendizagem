@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Criar conta | Plataforma de Questões</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+</head>
+<body class="auth-page">
+  <main class="auth-shell">
+    <section class="auth-card">
+      <div class="brand-mark" aria-hidden="true">Q</div>
+      <p class="eyebrow">PLATAFORMA DE APRENDIZAGEM</p>
+      <h1>Crie sua conta</h1>
+      <p class="subtitle">Escolha seu perfil e preencha os dados.</p>
+
+      {% if error %}<div class="alert alert-error" role="alert">{{ error }}</div>{% endif %}
+
+      <form method="post" class="auth-form" id="register-form">
+        <label for="username">Usuário</label>
+        <input id="username" name="username" autocomplete="username"
+               placeholder="Escolha um nome de usuário" required maxlength="80">
+
+        <label for="role">Tipo de usuário</label>
+        <select id="role" name="role" required>
+          <option value="aluno" {% if request.form.get('role', 'aluno') == 'aluno' %}selected{% endif %}>Aluno</option>
+          <option value="professor" {% if request.form.get('role') == 'professor' %}selected{% endif %}>Professor</option>
+        </select>
+
+        <div id="teacher-key-group" class="conditional-field"
+             {% if request.form.get('role') != 'professor' %}hidden{% endif %}>
+          <label for="teacher_key">Chave especial de professor</label>
+          <input id="teacher_key" name="teacher_key" type="password"
+                 placeholder="Digite a chave de autorização" autocomplete="off">
+          <small>Solicite a chave ao responsável pela plataforma.</small>
+        </div>
+
+        <label for="password">Senha</label>
+        <input id="password" type="password" name="password"
+               autocomplete="new-password" minlength="8" required>
+        <label for="confirm_password">Confirmar senha</label>
+        <input id="confirm_password" type="password" name="confirm_password"
+               autocomplete="new-password" minlength="8" required>
+        <button class="primary-button" type="submit">Criar conta</button>
+      </form>
+      <p class="auth-switch">Já possui uma conta? <a href="{{ url_for('login') }}">Fazer login</a></p>
+    </section>
+    <footer>Aprender, praticar e evoluir.</footer>
+  </main>
+  <script>
+    const roleSelect = document.getElementById("role");
+    const keyGroup = document.getElementById("teacher-key-group");
+    const keyInput = document.getElementById("teacher_key");
+
+    function updateTeacherKey() {
+      const isTeacher = roleSelect.value === "professor";
+      keyGroup.hidden = !isTeacher;
+      keyInput.required = isTeacher;
+      if (!isTeacher) keyInput.value = "";
+    }
+    roleSelect.addEventListener("change", updateTeacherKey);
+    updateTeacherKey();
+  </script>
+</body>
+</html>

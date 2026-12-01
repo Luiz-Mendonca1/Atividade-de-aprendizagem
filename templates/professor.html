@@ -1,36 +1,67 @@
+
 {% extends "base.html" %}
+
 {% block title %}Desempenho da turma | Quiz da escola{% endblock %}
+
 {% block content %}
+
+{% include "partials/user_nav.html" %}
+
 <section class="quiz-heading">
   <p class="eyebrow">Acompanhamento</p>
   <h1>Desempenho da turma</h1>
   <p>Resumo das tentativas registradas neste banco de dados.</p>
 </section>
+
 <section class="stats" aria-label="Resumo da turma">
-  <article class="card stat"><span>Tentativas</span><strong>{{ dashboard.attempts }}</strong></article>
-  <article class="card stat"><span>Média da turma</span><strong>{{ dashboard.average_percentage }}%</strong></article>
+  <article class="card stat">
+    <span>Tentativas</span>
+    <strong>{{ dashboard.attempts }}</strong>
+  </article>
+
+  <article class="card stat">
+    <span>Média da turma</span>
+    <strong>{{ dashboard.average_percentage }}%</strong>
+  </article>
 </section>
+
 <section class="card table-card">
   <h2>Tentativas dos alunos</h2>
+
   {% if dashboard.submissions %}
   <div class="table-scroll">
     <table>
-      <thead><tr><th>Aluno</th><th>Acertos</th><th>Desempenho</th><th>Data e hora (UTC)</th><th></th></tr></thead>
+      <thead>
+        <tr>
+          <th>Aluno</th>
+          <th>Acertos</th>
+          <th>Desempenho</th>
+          <th>Data e hora (UTC)</th>
+          <th></th>
+        </tr>
+      </thead>
+
       <tbody>
-      {% for submission in dashboard.submissions %}
+        {% for submission in dashboard.submissions %}
         <tr>
           <td>{{ submission.student_name }}</td>
           <td>{{ submission.score }}/{{ submission.total }}</td>
           <td>{{ submission.percentage }}%</td>
           <td>{{ submission.submitted_at }}</td>
-          <td><a href="{{ url_for('result', submission_id=submission.id) }}">Ver resultado</a></td>
+          <td>
+            <a href="{{ url_for('result', submission_id=submission.id) }}">
+              Ver resultado
+            </a>
+          </td>
         </tr>
-      {% endfor %}
+        {% endfor %}
       </tbody>
     </table>
   </div>
+
   {% else %}
     <p>Nenhuma tentativa registrada ainda.</p>
   {% endif %}
 </section>
+
 {% endblock %}
