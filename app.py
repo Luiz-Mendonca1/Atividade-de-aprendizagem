@@ -4,11 +4,36 @@ import hmac
 from functools import wraps
 from pathlib import Path
 
-from flask import Flask, abort, flash, redirect, render_template, request, session, url_for
+from flask import (
+    Flask,
+    abort,
+    flash,
+    redirect,
+    render_template,
+    request,
+    send_from_directory,
+    session,
+    url_for,
+)
 from werkzeug.security import check_password_hash, generate_password_hash
 
 import database
 import repository
+
+
+RESULT_GIFS = {"verygood.gif", "67.gif", "mid.gif", "bad.gif", "verybad.gif"}
+
+
+def result_gif_for_score(score):
+    if score >= 8:
+        return "verygood.gif"
+    if score >= 6:
+        return "67.gif"
+    if score == 5:
+        return "mid.gif"
+    if score == 4:
+        return "bad.gif"
+    return "verybad.gif"
 
 
 def create_app(test_config=None):
@@ -173,6 +198,12 @@ def create_app(test_config=None):
         session.clear()
         return redirect(url_for("login"))
 
+    @app.get("/gifs/<filename>")
+    def result_gif(filename):
+        if filename not in RESULT_GIFS:
+            abort(404)
+        return send_from_directory(Path(__file__).with_name("gifs"), filename)
+
     @app.get("/quiz")
     @login_required("aluno")
     def quiz():
@@ -236,7 +267,11 @@ def create_app(test_config=None):
             if owner is None or owner["user_id"] != user["id"]:
                 abort(403)
 
-        return render_template("result.html", submission=submission)
+        return render_template(
+            "result.html",
+            submission=submission,
+            result_gif=result_gif_for_score(submission["score"]),
+        )
 
     @app.get("/professor")
     @login_required("professor")

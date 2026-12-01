@@ -48,6 +48,7 @@ progress { width: 100%; height: .7rem; accent-color: #2257c7; }
 .alert { padding: .85rem 1rem; border-radius: 8px; background: #fff0ef; color: #a52e26; }
 .result-summary { text-align: center; padding: 2rem; }
 .score { margin: .5rem 0; color: #2257c7; font-size: 2rem; font-weight: 800; }
+.result-gif { display: block; width: min(100%, 360px); max-height: 260px; margin: 1.25rem auto; object-fit: contain; }
 .answer-card h2 { margin-top: 0; }
 .correct { color: #177245; font-weight: 650; }
 .incorrect { color: #a52e26; font-weight: 650; }

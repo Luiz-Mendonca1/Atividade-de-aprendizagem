@@ -4,7 +4,7 @@
 <section class="card intro">
   <p class="eyebrow">Aprender praticando</p>
   <h1>Quiz da escola</h1>
-  <p>Responda às perguntas e veja seu resultado. O quiz tem cinco questões de múltipla escolha.</p>
+  <p>Responda às perguntas e veja seu resultado. O quiz tem dez questões de múltipla escolha.</p>
   {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
   <form action="{{ url_for('start_quiz') }}" method="post" class="name-form">
     <label for="student_name">Seu nome</label>

@@ -1,8 +1,9 @@
 import tempfile
 import unittest
+import gc
 from pathlib import Path
 
-from app import create_app
+from app import create_app, result_gif_for_score
 import repository
 
 
@@ -15,8 +16,10 @@ class QuizAppTests(unittest.TestCase):
         )
         self.client = self.app.test_client()
         self.database_path = database_path
+        self._register_and_login("Ana", "senha123", "aluno")
 
     def tearDown(self):
+        gc.collect()
         self.temp_dir.cleanup()
 
     def test_complete_quiz_records_score_and_dashboard(self):
@@ -29,9 +32,6 @@ class QuizAppTests(unittest.TestCase):
                 if self._is_correct(question["id"], choice["id"])
             )
             answers[question["id"]] = correct_choice["id"]
-
-        with self.client.session_transaction() as browser_session:
-            browser_session["student_name"] = "Ana"
         response = self.client.post(
             "/quiz/responder",
             data={
@@ -42,19 +42,46 @@ class QuizAppTests(unittest.TestCase):
 
         self.assertEqual(response.status_code, 302)
         result_response = self.client.get(response.headers["Location"])
-        self.assertIn(b"5 de 5 acertos", result_response.data)
+        self.assertIn(b"10 de 10 acertos", result_response.data)
+        self.assertIn(b"/gifs/verygood.gif", result_response.data)
+        gif_response = self.client.get("/gifs/verygood.gif")
+        self.assertEqual(gif_response.status_code, 200)
+        self.assertEqual(gif_response.mimetype, "image/gif")
+        gif_response.close()
+        self._register_and_login("Professor", "senha123", "professor")
         dashboard = self.client.get("/professor")
         self.assertIn(b"Ana", dashboard.data)
         self.assertIn(b"100%", dashboard.data)
 
-    def test_quiz_requires_every_answer(self):
-        with self.client.session_transaction() as browser_session:
-            browser_session["student_name"] = "Ana"
+    def test_result_gif_matches_score_ranges(self):
+        expected_gifs = {
+            10: "verygood.gif",
+            9: "verygood.gif",
+            8: "verygood.gif",
+            7: "67.gif",
+            6: "67.gif",
+            5: "mid.gif",
+            4: "bad.gif",
+            3: "verybad.gif",
+            0: "verybad.gif",
+        }
 
+        for score, expected_gif in expected_gifs.items():
+            with self.subTest(score=score):
+                self.assertEqual(result_gif_for_score(score), expected_gif)
+
+    def test_quiz_requires_every_answer(self):
         response = self.client.post("/quiz/responder", data={})
 
         self.assertEqual(response.status_code, 400)
         self.assertIn(b"Responda todas as perguntas", response.data)
+
+    def test_quiz_has_ten_questions(self):
+        response = self.client.get("/quiz")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(repository.get_questions(self.database_path)), 10)
+        self.assertEqual(response.data.count(b'data-question'), 10)
 
     def test_invalid_choice_is_rejected(self):
         questions = repository.get_questions(self.database_path)
@@ -78,6 +105,19 @@ class QuizAppTests(unittest.TestCase):
                 (question_id, choice_id),
             ).fetchone()
         return bool(row["is_correct"])
+
+    def _register_and_login(self, username, password, role):
+        self.client.post("/logout")
+        data = {
+            "username": username,
+            "password": password,
+            "confirm_password": password,
+            "role": role,
+        }
+        if role == "professor":
+            data["teacher_key"] = "0000"
+        self.client.post("/cadastro", data=data)
+        self.client.post("/login", data={"username": username, "password": password})
 
 
 if __name__ == "__main__":

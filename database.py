@@ -21,11 +21,7 @@ def init_db(database_path):
 
     with connect(database_path) as connection:
         connection.executescript(schema_path.read_text(encoding="utf-8"))
-        question_count = connection.execute(
-            "SELECT COUNT(*) FROM questions"
-        ).fetchone()[0]
-        if question_count == 0:
-            _seed_questions(connection)
+        _seed_questions(connection)
 
 
 def _seed_questions(connection):
@@ -55,9 +51,39 @@ def _seed_questions(connection):
             ["Sirius", "Sol", "Lua", "Polaris"],
             1,
         ),
+        (
+            "Qual é o maior oceano do planeta Terra?",
+            ["Oceano Atlântico", "Oceano Índico", "Oceano Pacífico", "Oceano Ártico"],
+            2,
+        ),
+        (
+            "Quantos lados tem um triângulo?",
+            ["Dois", "Três", "Quatro", "Cinco"],
+            1,
+        ),
+        (
+            "Qual destes é um país da América do Sul?",
+            ["Portugal", "Canadá", "Brasil", "Egito"],
+            2,
+        ),
+        (
+            "Qual instrumento mede a temperatura?",
+            ["Termômetro", "Barômetro", "Velocímetro", "Bússola"],
+            0,
+        ),
+        (
+            "Quantos dias tem uma semana?",
+            ["5", "6", "7", "8"],
+            2,
+        ),
     ]
 
     for prompt, choices, correct_index in questions:
+        existing = connection.execute(
+            "SELECT id FROM questions WHERE prompt = ?", (prompt,)
+        ).fetchone()
+        if existing:
+            continue
         cursor = connection.execute(
             "INSERT INTO questions (prompt) VALUES (?)", (prompt,)
         )

@@ -1,4 +1,5 @@
 from database import connect
+import random
 
 
 def get_questions(database_path):
@@ -19,6 +20,10 @@ def get_questions(database_path):
                 {"id": row["question_id"], "prompt": row["prompt"], "choices": []}
             )
         questions[-1]["choices"].append({"id": row["choice_id"], "text": row["text"]})
+
+    random.shuffle(questions)
+    for question in questions:
+        random.shuffle(question["choices"])
     return questions
 
 

@@ -37,6 +37,7 @@ durante o desenvolvimento, defina `FLASK_DEBUG=1`.
 - `database.py` e `schema.sql`: conexão, estrutura e dados iniciais do banco.
 - `templates/`: páginas HTML renderizadas pelo Flask.
 - `static/`: CSS e JavaScript básicos executados no navegador.
+- `gifs/`: animações de feedback exibidas conforme a pontuação do aluno.
 - `tests/`: testes do fluxo de resposta, validação e painel.
 
 ## Execução e ambiente
