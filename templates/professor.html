@@ -34,6 +34,18 @@
       <thead>
         <tr>
           <th>Aluno</th>
+
+          <!-- ==================================================
+          COMEÇO DA ALTERAÇÃO 1
+          Novas colunas para identificar cada modalidade.
+          ================================================== -->
+
+          <th>Tipo de quiz</th>
+          <th>Matéria</th>
+          <th>Dificuldade</th>
+
+          <!-- FIM DA ALTERAÇÃO 1 -->
+
           <th>Acertos</th>
           <th>Desempenho</th>
           <th>Data e hora (UTC)</th>
@@ -45,9 +57,34 @@
         {% for submission in dashboard.submissions %}
         <tr>
           <td>{{ submission.student_name }}</td>
+
+          <!-- ==================================================
+          COMEÇO DA ALTERAÇÃO 2
+          Exibe as informações de cada tentativa.
+          ================================================== -->
+
+          <td>
+            {% if submission.quiz_type == "personalizado" %}
+              Personalizado
+            {% else %}
+              Tradicional
+            {% endif %}
+          </td>
+
+          <td>
+            {{ submission.subject or "—" }}
+          </td>
+
+          <td>
+            {{ submission.difficulty or "—" }}
+          </td>
+
+          <!-- FIM DA ALTERAÇÃO 2 -->
+
           <td>{{ submission.score }}/{{ submission.total }}</td>
           <td>{{ submission.percentage }}%</td>
           <td>{{ submission.submitted_at }}</td>
+
           <td>
             <a href="{{ url_for('result', submission_id=submission.id) }}">
               Ver resultado

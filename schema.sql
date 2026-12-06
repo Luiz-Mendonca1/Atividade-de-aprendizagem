@@ -1,6 +1,8 @@
 CREATE TABLE IF NOT EXISTS questions (
     id INTEGER PRIMARY KEY,
-    prompt TEXT NOT NULL
+    prompt TEXT NOT NULL,
+    subject TEXT,
+    difficulty TEXT
 );
 
 CREATE TABLE IF NOT EXISTS choices (
@@ -15,7 +17,10 @@ CREATE TABLE IF NOT EXISTS submissions (
     student_name TEXT NOT NULL,
     score INTEGER NOT NULL,
     total INTEGER NOT NULL,
-    submitted_at TEXT NOT NULL DEFAULT (datetime('now'))
+    submitted_at TEXT NOT NULL DEFAULT (datetime('now')),
+    quiz_type TEXT NOT NULL DEFAULT 'tradicional',
+    subject TEXT,
+    difficulty TEXT
 );
 
 CREATE TABLE IF NOT EXISTS answers (
