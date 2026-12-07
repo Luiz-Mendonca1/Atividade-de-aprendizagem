@@ -1,4 +1,3 @@
-
 {% extends "base.html" %}
 
 {% block title %}Resultado | Quiz da escola{% endblock %}
@@ -48,10 +47,17 @@
   {% endfor %}
 </section>
 
-{% if session.get('role') == 'student' %}
-  <a class="button-link" href="{{ url_for('index') }}">
-    Fazer o quiz novamente
+{% if is_student %}
+<div class="result-actions">
+  <a class="button-link download-button"
+     href="{{ url_for('download_result', submission_id=submission.id) }}"
+     download>
+    Salvar resultado
   </a>
+  <a class="button-link" href="{{ url_for('quiz_options') }}">
+    Fazer outro quiz
+  </a>
+</div>
 {% endif %}
 
 {% endblock %}
