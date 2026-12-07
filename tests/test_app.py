@@ -339,6 +339,29 @@ class QuizAppTests(unittest.TestCase):
     # ==========================================================
 
 
+    # ==========================================================
+    # COMEÇO DA ALTERAÇÃO 7
+    # Testa o acesso ao easter egg do QR Code.
+    # ==========================================================
+
+    def test_easter_egg_qr_is_only_available_to_professor(self):
+        student_response = self.client.get("/professor/easter-egg")
+        self.assertEqual(student_response.status_code, 403)
+
+        self._register_and_login("Professor", "senha123", "professor")
+        page_response = self.client.get("/professor/easter-egg")
+        self.assertEqual(page_response.status_code, 200)
+        self.assertIn(b"<img", page_response.data)
+
+        qr_response = self.client.get("/professor/easter-egg/qr.png")
+        self.assertEqual(qr_response.status_code, 200)
+        self.assertEqual(qr_response.mimetype, "image/png")
+        qr_response.close()
+
+    # FIM DA ALTERAÇÃO 7
+    # ==========================================================
+
+
 
     def _is_correct(self, question_id, choice_id):
         from database import connect

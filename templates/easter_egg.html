@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Auto-destruição</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    html, body {
+      width: 100%;
+      min-height: 100%;
+      margin: 0;
+      overflow: hidden;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        linear-gradient(#090a0c55, #090a0c99),
+        url("{{ url_for('static', filename='dust2.jpg') }}") center / cover fixed no-repeat;
+      color: #fff;
+    }
+
+    main {
+      min-height: 100dvh;
+      display: grid;
+      align-items: end;
+      justify-items: center;
+      padding: 0;
+      text-align: center;
+    }
+
+    .panel {
+      width: 100%;
+    }
+
+    .bomb {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 5;
+      width: 100vw;
+      height: 100dvh;
+      background: url("{{ url_for('static', filename='bomba2.png') }}") center / contain no-repeat;
+      filter: drop-shadow(0 24px 45px #000b);
+    }
+
+    .bomb.visible { display: block; }
+
+    .bomb.planted {
+      background-image: url("{{ url_for('static', filename='bomba3.png') }}");
+    }
+
+    .countdown {
+      display: none;
+      position: fixed;
+      top: 30dvh;
+      left: 50vw;
+      z-index: 10;
+      transform: translate(-50%, -50%);
+      width: 23.5vmin;
+      height: 3.8vmin;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      font-family: "Courier New", monospace;
+      font-size: clamp(10px, 2.55vmin, 28px);
+      line-height: 1;
+      font-weight: 900;
+      letter-spacing: .08em;
+      color: #171717;
+      text-shadow: 0 1px #fff5;
+    }
+
+    .qr {
+      display: none;
+      min-height: 100dvh;
+      align-items: center;
+      justify-content: center;
+      background: #fff;
+    }
+
+    .qr.visible { display: flex; }
+
+    .qr img {
+      display: block;
+      width: min(80vw, 420px);
+      height: auto;
+      image-rendering: pixelated;
+    }
+  </style>
+</head>
+<body>
+  <main id="bomb-screen">
+    <div class="panel">
+      <div id="bomb" class="bomb" role="img" aria-label="Bomba plantada"></div>
+    </div>
+  </main>
+
+  <div id="countdown" class="countdown" aria-live="assertive">00:41:00</div>
+
+  <div id="qr" class="qr">
+    <img src="{{ url_for('professor_easter_egg_qr') }}" alt="QR code do easter egg">
+  </div>
+
+  <script>
+    const bombScreen = document.querySelector("#bomb-screen");
+    const bomb = document.querySelector("#bomb");
+    const countdown = document.querySelector("#countdown");
+    const qr = document.querySelector("#qr");
+    const bombEAudio = new Audio("{{ url_for('static', filename='bombaE.mp3') }}");
+    const bombTeclaAudio = new Audio("{{ url_for('static', filename='bombaTecla.mp3') }}");
+    const bombCAudio = new Audio("{{ url_for('static', filename='bombaC.mp3') }}");
+
+    for (const audio of [bombEAudio, bombTeclaAudio, bombCAudio]) {
+      audio.preload = "auto";
+    }
+
+    const sequence = "7355608";
+    let sequenceIndex = 0;
+    let bombReady = false;
+    let countdownStarted = false;
+
+    function playAudio(audio) {
+      audio.pause();
+      audio.currentTime = 0;
+      audio.play().catch(() => {});
+    }
+
+    function stopAudios(...audios) {
+      for (const audio of audios) {
+        audio.pause();
+        audio.currentTime = 0;
+      }
+    }
+
+    function formatCountdown(milliseconds) {
+      const clamped = Math.max(0, milliseconds);
+      const hundredths = Math.floor(clamped / 10);
+      const minutes = Math.floor(hundredths / 6000);
+      const seconds = Math.floor(hundredths / 100) % 60;
+      const centiseconds = hundredths % 100;
+
+      return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}:${String(centiseconds).padStart(2, "0")}`;
+    }
+
+    document.addEventListener("keydown", (event) => {
+      if (countdownStarted) return;
+
+      if (event.key.toLowerCase() === "e" && !event.repeat) {
+        bomb.classList.add("visible");
+        playAudio(bombEAudio);
+        bombReady = true;
+        sequenceIndex = 0;
+        return;
+      }
+
+      if (!bombReady || !/^\d$/.test(event.key)) return;
+
+      playAudio(bombTeclaAudio);
+
+      if (event.key === sequence[sequenceIndex]) {
+        sequenceIndex += 1;
+
+        if (sequenceIndex === sequence.length) {
+          countdownStarted = true;
+          stopAudios(bombEAudio, bombTeclaAudio);
+          playAudio(bombCAudio);
+          bomb.classList.add("planted");
+          countdown.style.display = "flex";
+
+          const duration = 41000;
+          const endTime = performance.now() + duration;
+          countdown.textContent = formatCountdown(duration);
+
+          const timer = window.setInterval(() => {
+            const remaining = endTime - performance.now();
+
+            if (remaining > 0) {
+              countdown.textContent = formatCountdown(remaining);
+              return;
+            }
+
+            countdown.textContent = formatCountdown(0);
+            window.clearInterval(timer);
+
+            window.setTimeout(() => {
+              stopAudios(bombEAudio, bombTeclaAudio, bombCAudio);
+              countdown.style.display = "none";
+              bombScreen.style.display = "none";
+              qr.classList.add("visible");
+            }, 80);
+          }, 10);
+        }
+      } else {
+        sequenceIndex = 0;
+      }
+    });
+  </script>
+</body>
+</html>
