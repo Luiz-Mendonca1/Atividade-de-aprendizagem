@@ -1,0 +1,73 @@
+
+{% extends "base.html" %}
+
+{% block title %}Quiz personalizado | Quiz da escola{% endblock %}
+
+{% block content %}
+
+{% include "partials/user_nav.html" %}
+
+<!-- ======================================================
+COMEÇO DA ALTERAÇÃO 1
+Tela de seleção de matéria e dificuldade.
+====================================================== -->
+
+<section class="quiz-heading">
+    <p class="eyebrow">Quiz personalizado</p>
+
+    <h1>Monte seu quiz</h1>
+
+    <p>
+        Escolha a matéria e o nível de dificuldade
+        para começar.
+    </p>
+</section>
+
+{% if error %}
+<p class="alert" role="alert">{{ error }}</p>
+{% endif %}
+
+<form
+    action="{{ url_for('personalized_quiz') }}"
+    method="post"
+    class="card name-form">
+
+    <label for="subject">
+        **Escolha a matéria**
+    </label>
+
+    <select id="subject" name="subject" required>
+        <option value="">Selecione uma matéria</option>
+
+        {% for subject in subjects %}
+        <option value="{{ subject }}">{{ subject }}</option>
+        {% endfor %}
+    </select>
+
+    <label for="difficulty">
+        **Escolha a dificuldade**
+    </label>
+
+    <select id="difficulty" name="difficulty" required>
+        <option value="">Selecione a dificuldade</option>
+
+        {% for difficulty in difficulties %}
+        <option value="{{ difficulty }}">{{ difficulty }}</option>
+        {% endfor %}
+    </select>
+
+    <button type="submit">
+        Começar quiz
+    </button>
+
+    <a href="{{ url_for('quiz_options') }}">
+        Voltar às opções de quiz
+    </a>
+
+</form>
+
+<!-- ======================================================
+FIM DA ALTERAÇÃO 1
+====================================================== -->
+
+{% endblock %}

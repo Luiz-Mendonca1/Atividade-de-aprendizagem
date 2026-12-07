@@ -93,6 +93,142 @@ class QuizAppTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             repository.save_submission(self.database_path, "Ana", answers)
 
+
+
+
+    # ==========================================================
+    # COMEÇO DA ALTERAÇÃO 1
+    # Testa o funcionamento completo do quiz personalizado.
+    # ==========================================================
+
+    def test_personalized_quiz_records_score_and_selection(self):
+        response = self.client.post(
+            "/quiz/personalizado",
+            data={
+                "subject": "Matemática",
+                "difficulty": "Fácil",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data.count(b"data-question"), 10)
+
+        # Recupera os IDs das perguntas selecionadas na sessão.
+        with self.client.session_transaction() as session_data:
+            quiz_data = session_data["personalized_quiz"]
+
+        question_ids = quiz_data["question_ids"]
+
+        # Busca as alternativas corretas no banco de teste.
+        from database import connect
+
+        answers = {}
+
+        with connect(self.database_path) as connection:
+            for question_id in question_ids:
+                choice = connection.execute(
+                    """
+                    SELECT id FROM choices
+                    WHERE question_id = ? AND is_correct = 1
+                    """,
+                    (question_id,),
+                ).fetchone()
+
+                answers[question_id] = choice["id"]
+
+        # Envia as dez respostas corretas.
+        submission_response = self.client.post(
+            "/quiz/personalizado/responder",
+            data={
+                "question_{}".format(question_id): choice_id
+                for question_id, choice_id in answers.items()
+            },
+        )
+
+        self.assertEqual(submission_response.status_code, 302)
+
+        result_response = self.client.get(
+            submission_response.headers["Location"]
+        )
+
+        self.assertIn(b"10 de 10 acertos", result_response.data)
+
+        # Confere se a tentativa foi registrada corretamente.
+        submission_id = int(
+            submission_response.headers["Location"].rsplit("/", 1)[1]
+        )
+
+        submission = repository.get_submission(
+            self.database_path, submission_id
+        )
+
+        self.assertEqual(submission["quiz_type"], "personalizado")
+        self.assertEqual(submission["subject"], "Matemática")
+        self.assertEqual(submission["difficulty"], "Fácil")
+        self.assertEqual(submission["score"], 10)
+        self.assertEqual(submission["total"], 10)
+
+    # FIM DA ALTERAÇÃO 1
+    # ==========================================================
+
+
+
+    # ==========================================================
+    # COMEÇO DA ALTERAÇÃO 2
+    # Testa se o sistema rejeita matérias inválidas.
+    # ==========================================================
+
+    def test_personalized_quiz_rejects_invalid_subject(self):
+        response = self.client.post(
+            "/quiz/personalizado",
+            data={
+                "subject": "Física",
+                "difficulty": "Fácil",
+            },
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn(
+            "Selecione uma matéria".encode(),
+            response.data,
+        )
+
+    # FIM DA ALTERAÇÃO 2
+    # ==========================================================
+
+
+    # ==========================================================
+    # COMEÇO DA ALTERAÇÃO 3
+    # Testa se o sistema exige todas as respostas.
+    # ==========================================================
+
+    def test_personalized_quiz_requires_every_answer(self):
+        self.client.post(
+            "/quiz/personalizado",
+            data={
+                "subject": "Matemática",
+                "difficulty": "Fácil",
+            },
+        )
+
+        response = self.client.post(
+            "/quiz/personalizado/responder",
+            data={},
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn(
+            "/quiz/personalizado",
+            response.headers["Location"],
+        )
+
+    # FIM DA ALTERAÇÃO 3
+    # ==========================================================
+
+
+
+
+
     def _is_correct(self, question_id, choice_id):
         from database import connect
 
