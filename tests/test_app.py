@@ -83,6 +83,16 @@ class QuizAppTests(unittest.TestCase):
         self.assertEqual(len(repository.get_questions(self.database_path)), 10)
         self.assertEqual(response.data.count(b'data-question'), 10)
 
+    def test_login_has_brand_and_custom_input_errors(self):
+        self.client.post("/logout")
+        response = self.client.get("/login")
+
+        self.assertIn(b"<title>Entrar | QuizEscola</title>", response.data)
+        self.assertIn(b'<div class="brand-mark" aria-hidden="true">QuizEscola</div>', response.data)
+        self.assertIn(b'<p class="eyebrow">PLATAFORMA DE APRENDIZAGEM</p>', response.data)
+        self.assertIn(b'id="username-error" role="alert" hidden', response.data)
+        self.assertIn(b'id="password-error" role="alert" hidden', response.data)
+
     def test_invalid_choice_is_rejected(self):
         questions = repository.get_questions(self.database_path)
         answers = {
