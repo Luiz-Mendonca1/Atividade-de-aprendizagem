@@ -1,4 +1,5 @@
 const quizForm = document.querySelector("#quiz-form");
+const destroyForm = document.querySelector(".destroy-form");
 
 if (quizForm) {
   const questions = Array.from(quizForm.querySelectorAll("[data-question]"));
@@ -15,4 +16,13 @@ if (quizForm) {
 
   quizForm.addEventListener("change", updateProgress);
   updateProgress();
+}
+
+if (destroyForm) {
+  destroyForm.addEventListener("submit", (event) => {
+    const button = destroyForm.querySelector("[data-confirm]");
+    if (button && !window.confirm(button.dataset.confirm)) {
+      event.preventDefault();
+    }
+  });
 }

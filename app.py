@@ -1,10 +1,11 @@
-
 import os
 import sqlite3
 import hmac
 from contextlib import contextmanager
 from functools import wraps
 from pathlib import Path
+import csv
+import io
 
 from flask import (
     Flask,
@@ -16,6 +17,7 @@ from flask import (
     send_from_directory,
     session,
     url_for,
+    Response,
 )
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -605,6 +607,229 @@ def create_app(test_config=None):
             "professor.html",
             dashboard=dashboard,
         )
+
+
+    # ==========================================================
+    # COMEÇO DA ALTERAÇÃO 8
+    # Permite que apenas professores apaguem todas as tentativas.
+    # ==========================================================
+
+    @app.post("/professor/apagar-tentativas")
+    @login_required("professor")
+    def clear_submissions():
+        if request.form.get("confirmacao") != "EXCLUIR":
+            flash("Confirmação incorreta. Nenhum registro foi apagado.", "error")
+            return redirect(url_for("teacher_dashboard"))
+
+        repository.clear_submissions(app.config["DATABASE"])
+        flash("Todos os registros de testes realizados foram apagados.")
+        return redirect(url_for("teacher_dashboard"))
+
+    # FIM DA ALTERAÇÃO 8
+    # ==========================================================
+
+
+    # ==========================================================
+    # COMEÇO DA ALTERAÇÃO 9
+    # Gera e disponibiliza o resultado do quiz como arquivo TXT.
+    # ==========================================================
+
+    @app.get("/resultado/<int:submission_id>/download")
+    @login_required()
+    def download_result(submission_id):
+        submission = repository.get_submission(
+            app.config["DATABASE"], submission_id
+        )
+
+        if submission is None:
+            abort(404)
+
+        user = current_user()
+
+        if user["role"] == "aluno":
+            with auth_db() as conn:
+                owner = conn.execute(
+                    """
+                    SELECT user_id
+                    FROM submission_owners
+                    WHERE submission_id = ?
+                    """,
+                    (submission_id,),
+                ).fetchone()
+
+            if owner is None or owner["user_id"] != user["id"]:
+                abort(403)
+
+        lines = [
+            "RESULTADO DO QUIZ",
+            "=" * 30,
+            f"Aluno: {submission['student_name']}",
+            f"Tipo: {submission['quiz_type']}",
+        ]
+
+        if submission["subject"]:
+            lines.append(f"Matéria: {submission['subject']}")
+        if submission["difficulty"]:
+            lines.append(f"Dificuldade: {submission['difficulty']}")
+
+        lines.extend([
+            f"Acertos: {submission['score']} de {submission['total']}",
+            f"Desempenho: {submission['percentage']}%",
+            f"Data: {submission['submitted_at']} (Brasília, UTC-3)",
+            "",
+            "RESPOSTAS",
+            "=" * 30,
+        ])
+
+        for index, answer in enumerate(submission["answers"], start=1):
+            lines.append(f"{index}. {answer['prompt']}")
+            if answer["is_correct"]:
+                lines.append(f"Resposta: {answer['selected_text']} — correta!")
+            else:
+                lines.append(f"Sua resposta: {answer['selected_text']}")
+                lines.append(f"Resposta correta: {answer['correct_text']}")
+            lines.append("")
+
+        content = "\n".join(lines)
+        safe_name = "".join(
+            character if character.isalnum() or character in "-_ " else "_"
+            for character in submission["student_name"]
+        ).strip().replace(" ", "_")
+        filename = f"resultado_quiz_{safe_name or 'aluno'}_{submission_id}.txt"
+
+        return Response(
+            content,
+            mimetype="text/plain; charset=utf-8",
+            headers={"Content-Disposition": f"attachment; filename={filename}"},
+        )
+
+    # FIM DA ALTERAÇÃO 9
+    # ==========================================================
+
+
+    # ==========================================================
+    # COMEÇO DA ALTERAÇÃO 10
+    # Gera e disponibiliza o resultado do quiz como arquivo CSV.
+    # ==========================================================
+
+    @app.get("/resultado/<int:submission_id>/download-csv")
+    @login_required()
+    def download_result_csv(submission_id):
+        submission = repository.get_submission(
+            app.config["DATABASE"], submission_id
+        )
+
+        if submission is None:
+            abort(404)
+
+        user = current_user()
+
+        if user["role"] == "aluno":
+            with auth_db() as conn:
+                owner = conn.execute(
+                    """
+                    SELECT user_id
+                    FROM submission_owners
+                    WHERE submission_id = ?
+                    """,
+                    (submission_id,),
+                ).fetchone()
+
+            if owner is None or owner["user_id"] != user["id"]:
+                abort(403)
+
+        output = io.StringIO()
+        writer = csv.writer(output, quoting=csv.QUOTE_MINIMAL, delimiter=";")
+
+        # Cabeçalho
+        writer.writerow(["RESULTADO DO QUIZ"])
+        writer.writerow([""])
+        writer.writerow(["Aluno", submission["student_name"]])
+        writer.writerow(["Tipo", submission["quiz_type"]])
+        if submission["subject"]:
+            writer.writerow(["Matéria", submission["subject"]])
+        if submission["difficulty"]:
+            writer.writerow(["Dificuldade", submission["difficulty"]])
+        writer.writerow(["Acertos", f"{submission['score']} de {submission['total']}"])
+        writer.writerow(["Desempenho", f"{submission['percentage']}%"])
+        writer.writerow(["Data (Brasília, UTC-3)", submission["submitted_at"]])
+        writer.writerow([""])
+        writer.writerow(["RESPOSTAS"])
+
+        # Respostas
+        for index, answer in enumerate(submission["answers"], start=1):
+            writer.writerow([f"{index}. {answer['prompt']}"])
+            if answer["is_correct"]:
+                writer.writerow([f"Resposta: {answer['selected_text']} — correta!"])
+            else:
+                writer.writerow([f"Sua resposta: {answer['selected_text']}"])
+                writer.writerow([f"Resposta correta: {answer['correct_text']}"])
+            writer.writerow([""])
+
+        content = output.getvalue()
+        output.close()
+        safe_name = "".join(
+            character if character.isalnum() or character in "-_ " else "_"
+            for character in submission["student_name"]
+        ).strip().replace(" ", "_")
+        filename = f"resultado_quiz_{safe_name or 'aluno'}_{submission_id}.csv"
+
+        return Response(
+            content,
+            mimetype="text/csv; charset=utf-8",
+            headers={"Content-Disposition": f"attachment; filename={filename}"},
+        )
+
+    # FIM DA ALTERAÇÃO 10
+    # ==========================================================
+
+
+    # ==========================================================
+    # COMEÇO DA ALTERAÇÃO 11
+    # Permite que professores exportem todos os resultados em uma planilha.
+    # ==========================================================
+
+    @app.get("/professor/exportar-resultados")
+    @login_required("professor")
+    def export_all_results():
+        dashboard = repository.get_dashboard(app.config["DATABASE"])
+
+        output = io.StringIO()
+        output.write("\ufeff")
+        writer = csv.writer(output, delimiter=";", lineterminator="\r\n")
+        writer.writerow([
+            "Aluno",
+            "Tipo de quiz",
+            "Matéria",
+            "Dificuldade",
+            "Acertos",
+            "Total",
+            "Desempenho (%)",
+            "Data e hora (Brasília, UTC-3)",
+        ])
+
+        for submission in dashboard["submissions"]:
+            writer.writerow([
+                submission["student_name"],
+                submission["quiz_type"],
+                submission["subject"] or "",
+                submission["difficulty"] or "",
+                submission["score"],
+                submission["total"],
+                submission["percentage"],
+                submission["submitted_at"],
+            ])
+
+        return Response(
+            output.getvalue(),
+            mimetype="text/csv; charset=utf-8",
+            headers={
+                "Content-Disposition": "attachment; filename=resultados_quiz.csv"
+            },
+        )
+
+    # FIM DA ALTERAÇÃO 11
+    # ==========================================================
 
 
     return app

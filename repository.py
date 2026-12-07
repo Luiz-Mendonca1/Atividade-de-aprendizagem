@@ -1,6 +1,19 @@
+from datetime import datetime, timedelta
 
 from database import connect
 import random
+
+
+def format_brasilia_datetime(value):
+    """Converte o horário UTC salvo pelo SQLite para Brasília (UTC-3)."""
+    if not value:
+        return value
+
+    try:
+        utc_datetime = datetime.strptime(str(value), "%Y-%m-%d %H:%M:%S")
+        return (utc_datetime - timedelta(hours=3)).strftime("%Y-%m-%d %H:%M:%S")
+    except ValueError:
+        return value
 
 
 # ==========================================================
@@ -310,6 +323,8 @@ def get_submission(database_path, submission_id):
         else 0
     )
 
+    result["submitted_at"] = format_brasilia_datetime(result["submitted_at"])
+
     result["answers"] = [dict(answer) for answer in answers]
 
     return result
@@ -355,6 +370,7 @@ def get_dashboard(database_path):
         "submissions": [
             {
                 **dict(submission),
+                "submitted_at": format_brasilia_datetime(submission["submitted_at"]),
                 "percentage": int(submission["percentage"] or 0),
             }
             for submission in submissions
@@ -362,4 +378,21 @@ def get_dashboard(database_path):
     }
 
 # FIM DA ALTERAÇÃO 5
+# ==========================================================
+
+
+# ==========================================================
+# COMEÇO DA ALTERAÇÃO 6
+# Adicionada operação segura para apagar todas as tentativas
+# e respostas relacionadas.
+# ==========================================================
+
+def clear_submissions(database_path):
+    """Remove todas as tentativas realizadas e seus dados relacionados."""
+    with connect(database_path) as connection:
+        connection.execute("DELETE FROM submission_owners")
+        connection.execute("DELETE FROM answers")
+        connection.execute("DELETE FROM submissions")
+
+# FIM DA ALTERAÇÃO 6
 # ==========================================================
