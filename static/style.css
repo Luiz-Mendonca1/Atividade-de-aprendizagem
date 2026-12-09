@@ -60,53 +60,6 @@ progress { width: 100%; height: .7rem; accent-color: #2257c7; }
 table { width: 100%; border-collapse: collapse; text-align: left; }
 th, td { padding: .8rem .6rem; border-bottom: 1px solid #e1e7f0; white-space: nowrap; }
 th { color: #52698f; font-size: .85rem; }
-.self-destruct-card {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  border-color: #f3c4bf;
-}
-
-.self-destruct-card h2,
-.self-destruct-card p { margin: 0 0 .35rem; }
-
-.destroy-form { flex-shrink: 0; }
-
-.auto-destroy-button { background: #b42318; }
-.auto-destroy-button:hover { background: #912018; }
-
-.alert-success { background: #edf8f0; color: #177245; }
-.alert-error { background: #fff0ef; color: #a52e26; }
-
-.result-actions {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: .75rem;
-  margin: 1.5rem 0;
-}
-
-.download-button { background: #177245; }
-.download-button:hover { background: #105936; }
-.table-actions { display: flex; align-items: center; gap: .65rem; }
-.table-actions a { white-space: nowrap; }
-.table-download { color: #177245; font-weight: 700; }
-.excel-export-button {
-  margin-top: 1rem;
-  background: #177245;
-}
-.excel-export-button:hover { background: #105936; }
-.professor-actions-card {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 1.25rem;
-}
-.professor-action { min-width: 0; }
-.professor-action h2 { margin-top: 0; }
-.professor-action p { margin-bottom: 1rem; }
-.destroy-action { padding-left: 1.25rem; border-left: 1px solid #f3c4bf; }
-.excel-export-button:disabled { background: #8a9aab; cursor: not-allowed; }
 
 @media (max-width: 520px) {
   .site-header { align-items: flex-start; flex-direction: column; }
@@ -114,8 +67,4 @@ th { color: #52698f; font-size: .85rem; }
   .container { margin-top: 1.5rem; }
   .intro { margin: 1rem auto; padding: 1.4rem; }
   .stats { grid-template-columns: 1fr; }
-  .self-destruct-card { align-items: stretch; flex-direction: column; }
-  .auto-destroy-button { width: 100%; }
-  .professor-actions-card { grid-template-columns: 1fr; }
-  .destroy-action { padding-left: 0; border-left: 0; border-top: 1px solid #f3c4bf; padding-top: 1rem; }
 }

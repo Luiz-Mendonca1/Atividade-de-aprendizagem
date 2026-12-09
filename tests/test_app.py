@@ -52,7 +52,6 @@ class QuizAppTests(unittest.TestCase):
         dashboard = self.client.get("/professor")
         self.assertIn(b"Ana", dashboard.data)
         self.assertIn(b"100%", dashboard.data)
-        self.assertNotIn(b"Salvar resultado", dashboard.data)
 
     def test_result_gif_matches_score_ranges(self):
         expected_gifs = {
@@ -83,6 +82,16 @@ class QuizAppTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(len(repository.get_questions(self.database_path)), 10)
         self.assertEqual(response.data.count(b'data-question'), 10)
+
+    def test_login_has_brand_and_custom_input_errors(self):
+        self.client.post("/logout")
+        response = self.client.get("/login")
+
+        self.assertIn(b"<title>Entrar | QuizEscola</title>", response.data)
+        self.assertIn(b'<div class="brand-mark" aria-hidden="true">QuizEscola</div>', response.data)
+        self.assertIn(b'<p class="eyebrow">PLATAFORMA DE APRENDIZAGEM</p>', response.data)
+        self.assertIn(b'id="username-error" role="alert" hidden', response.data)
+        self.assertIn(b'id="password-error" role="alert" hidden', response.data)
 
     def test_invalid_choice_is_rejected(self):
         questions = repository.get_questions(self.database_path)
@@ -227,139 +236,6 @@ class QuizAppTests(unittest.TestCase):
     # ==========================================================
 
 
-
-
-    # ==========================================================
-    # COMEÇO DA ALTERAÇÃO 4
-    # Testa a proteção e verificação da exclusão das tentativas pelo professor.
-    # ==========================================================
-
-    def test_only_professor_can_clear_submissions(self):
-        questions = repository.get_questions(self.database_path)
-        answers = {}
-        for question in questions:
-            correct_choice = next(
-                choice for choice in question["choices"]
-                if self._is_correct(question["id"], choice["id"])
-            )
-            answers[question["id"]] = correct_choice["id"]
-
-        repository.save_submission(self.database_path, "Ana", answers)
-
-        student_response = self.client.post(
-            "/professor/apagar-tentativas",
-            data={"confirmacao": "EXCLUIR"},
-        )
-        self.assertEqual(student_response.status_code, 403)
-
-        self._register_and_login("Professor", "senha123", "professor")
-        response = self.client.post(
-            "/professor/apagar-tentativas",
-            data={"confirmacao": "EXCLUIR"},
-            follow_redirects=True,
-        )
-
-        self.assertEqual(response.status_code, 200)
-        self.assertIn(b"Todos os registros", response.data)
-
-        dashboard = repository.get_dashboard(self.database_path)
-        self.assertEqual(dashboard["attempts"], 0)
-        self.assertEqual(dashboard["submissions"], [])
-
-    # FIM DA ALTERAÇÃO 4
-    # ==========================================================
-
-
-    # ==========================================================
-    # COMEÇO DA ALTERAÇÃO 5
-    # Testa o download do resultado em TXT e verifica o controle de acesso do aluno.
-    # ==========================================================
-
-    def test_student_can_download_own_result_as_txt(self):
-        questions = repository.get_questions(self.database_path)
-        answers = {}
-        for question in questions:
-            correct_choice = next(
-                choice for choice in question["choices"]
-                if self._is_correct(question["id"], choice["id"])
-            )
-            answers[question["id"]] = correct_choice["id"]
-
-        submission_id = repository.save_submission(
-            self.database_path,
-            "Ana",
-            answers,
-        )
-
-        with self.app.app_context():
-            pass
-
-        with self.client.session_transaction() as session_data:
-            user_id = session_data["user_id"]
-
-        from database import connect
-        with connect(self.database_path) as connection:
-            connection.execute(
-                "INSERT OR REPLACE INTO submission_owners (submission_id, user_id) VALUES (?, ?)",
-                (submission_id, user_id),
-            )
-
-        response = self.client.get(
-            f"/resultado/{submission_id}/download"
-        )
-
-        self.assertEqual(response.status_code, 200)
-        self.assertTrue(response.mimetype.startswith("text/plain"))
-        self.assertIn(b"attachment", response.headers["Content-Disposition"].encode())
-        self.assertIn(b"RESULTADO DO QUIZ", response.data)
-        self.assertIn(b"10 de 10", response.data)
-
-    # FIM DA ALTERAÇÃO 5
-    # ==========================================================
-
-
-    # ==========================================================
-    # COMEÇO DA ALTERAÇÃO 6
-    # Testa o download do resultado em CSV e verifica o controle de acesso do professor.
-    # ==========================================================
-
-    def test_only_professor_can_export_all_results(self):
-        student_response = self.client.get("/professor/exportar-resultados")
-        self.assertEqual(student_response.status_code, 403)
-
-        self._register_and_login("Professor", "senha123", "professor")
-        response = self.client.get("/professor/exportar-resultados")
-
-        self.assertEqual(response.status_code, 200)
-        self.assertTrue(response.mimetype.startswith("text/csv"))
-        self.assertIn("attachment", response.headers["Content-Disposition"])
-        self.assertIn("resultados_quiz.csv", response.headers["Content-Disposition"])
-
-    # FIM DA ALTERAÇÃO 6
-    # ==========================================================
-
-
-    # ==========================================================
-    # COMEÇO DA ALTERAÇÃO 7
-    # Testa o acesso ao easter egg do QR Code.
-    # ==========================================================
-
-    def test_easter_egg_qr_is_only_available_to_professor(self):
-        student_response = self.client.get("/professor/easter-egg")
-        self.assertEqual(student_response.status_code, 403)
-
-        self._register_and_login("Professor", "senha123", "professor")
-        page_response = self.client.get("/professor/easter-egg")
-        self.assertEqual(page_response.status_code, 200)
-        self.assertIn(b"<img", page_response.data)
-
-        qr_response = self.client.get("/professor/easter-egg/qr.png")
-        self.assertEqual(qr_response.status_code, 200)
-        self.assertEqual(qr_response.mimetype, "image/png")
-        qr_response.close()
-
-    # FIM DA ALTERAÇÃO 7
-    # ==========================================================
 
 
 

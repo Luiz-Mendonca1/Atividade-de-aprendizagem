@@ -1,3 +1,4 @@
+
 {% extends "base.html" %}
 
 {% block title %}Desempenho da turma | Quiz da escola{% endblock %}
@@ -5,14 +6,6 @@
 {% block content %}
 
 {% include "partials/user_nav.html" %}
-
-{% with messages = get_flashed_messages(with_categories=true) %}
-  {% if messages %}
-    {% for category, message in messages %}
-      <p class="alert {{ 'alert-error' if category == 'error' else 'alert-success' }}" role="status">{{ message }}</p>
-    {% endfor %}
-  {% endif %}
-{% endwith %}
 
 <section class="quiz-heading">
   <p class="eyebrow">Acompanhamento</p>
@@ -55,8 +48,8 @@
 
           <th>Acertos</th>
           <th>Desempenho</th>
-          <th>Data e hora (Brasília, UTC-3)</th>
-          <th>Ações</th>
+          <th>Data e hora (UTC)</th>
+          <th></th>
         </tr>
       </thead>
 
@@ -92,7 +85,7 @@
           <td>{{ submission.percentage }}%</td>
           <td>{{ submission.submitted_at }}</td>
 
-          <td class="table-actions">
+          <td>
             <a href="{{ url_for('result', submission_id=submission.id) }}">
               Ver resultado
             </a>
@@ -106,35 +99,6 @@
   {% else %}
     <p>Nenhuma tentativa registrada ainda.</p>
   {% endif %}
-</section>
-
-<section class="card professor-actions-card">
-  <div class="professor-action">
-    <h2>Exportar resultados</h2>
-    <p>Baixe todo o histórico em uma planilha CSV.</p>
-    {% if dashboard.submissions %}
-    <a class="button-link excel-export-button"
-       href="{{ url_for('export_all_results') }}">
-      Exportar
-    </a>
-    {% else %}
-    <button type="button" class="excel-export-button" disabled>
-      Exportar
-    </button>
-    {% endif %}
-  </div>
-
-  <div class="professor-action destroy-action">
-    <h2>Apagar registros de testes</h2>
-    <p>Esta ação remove permanentemente todas as tentativas e respostas dos alunos.</p>
-    <form method="post" action="{{ url_for('clear_submissions') }}" class="destroy-form">
-      <input type="hidden" name="confirmacao" value="EXCLUIR">
-      <button type="submit" class="auto-destroy-button"
-              data-confirm="Tem certeza? Todos os registros de testes serão apagados permanentemente.">
-        Destruir
-      </button>
-    </form>
-  </div>
 </section>
 
 {% endblock %}
