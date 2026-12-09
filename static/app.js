@@ -1,5 +1,4 @@
 const quizForm = document.querySelector("#quiz-form");
-const destroyForm = document.querySelector(".destroy-form");
 
 if (quizForm) {
   const questions = Array.from(quizForm.querySelectorAll("[data-question]"));
@@ -18,39 +17,46 @@ if (quizForm) {
   updateProgress();
 }
 
-if (destroyForm) {
-  destroyForm.addEventListener("submit", (event) => {
-    const button = destroyForm.querySelector("[data-confirm]");
-    if (button && !window.confirm(button.dataset.confirm)) {
-      event.preventDefault();
-    }
+const loginForm = document.querySelector("#login-form");
+
+if (loginForm) {
+  const fields = Array.from(
+    loginForm.querySelectorAll("[data-validation-message]")
+  );
+  loginForm.noValidate = true;
+
+  function clearFieldError(field) {
+    const error = field.parentElement.querySelector(".input-error");
+    error.textContent = "";
+    error.hidden = true;
+    field.setAttribute("aria-invalid", "false");
+  }
+
+  function showFieldError(field) {
+    const error = field.parentElement.querySelector(".input-error");
+    error.textContent = field.dataset.validationMessage;
+    error.hidden = false;
+    field.setAttribute("aria-invalid", "true");
+  }
+
+  fields.forEach((field) => {
+    field.addEventListener("input", () => {
+      if (!field.validity.valueMissing) {
+        clearFieldError(field);
+      }
+    });
   });
-}
 
-const isProfessorDashboard = window.location.pathname === "/professor";
-
-if (isProfessorDashboard) {
-  let doomSequence = "";
-
-  document.addEventListener("keydown", (event) => {
-    const activeElement = document.activeElement;
-    const hasFieldFocused = activeElement && (
-      activeElement.matches("input, textarea, select") ||
-      activeElement.isContentEditable
+  loginForm.addEventListener("submit", (event) => {
+    const firstInvalidField = fields.find(
+      (field) => field.validity.valueMissing
     );
+    fields.forEach(clearFieldError);
 
-    if (hasFieldFocused || event.ctrlKey || event.metaKey || event.altKey) {
-      doomSequence = "";
-      return;
-    }
-
-    if (event.key.length !== 1) return;
-
-    doomSequence = (doomSequence + event.key.toLowerCase()).slice(-4);
-
-    if (doomSequence === "doom") {
-      doomSequence = "";
-      window.location.href = "/professor/easter-egg";
+    if (firstInvalidField) {
+      showFieldError(firstInvalidField);
+      event.preventDefault();
+      firstInvalidField.focus();
     }
   });
 }
