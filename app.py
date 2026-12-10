@@ -1,5 +1,6 @@
 
 import os
+import io
 import sqlite3
 import hmac
 from contextlib import contextmanager
@@ -8,6 +9,7 @@ from pathlib import Path
 
 from flask import (
     Flask,
+    Response,
     abort,
     flash,
     redirect,
@@ -606,9 +608,34 @@ def create_app(test_config=None):
             dashboard=dashboard,
         )
 
+ # ==========================================================
+    # COMEÇO DA ALTERAÇÃO 12
+    # Adiciona o easter egg protegido do painel que redireciona para uma página contendo somente o QR code.
+    # ==========================================================
+
+    @app.route("/professor/easter-egg")
+    @login_required("professor")
+    def professor_easter_egg():
+        return render_template("easter_egg.html")
+
+    @app.get("/professor/easter-egg/qr.png")
+    @login_required("professor")
+    def professor_easter_egg_qr():
+        import qrcode
+
+        meme_url = "https://tenor.com/pt-BR/view/homi-deixe-isso-pra-la-gif-13892007965320858245"
+        qr = qrcode.QRCode(version=None, box_size=10, border=4)
+        qr.add_data(meme_url)
+        qr.make(fit=True)
+
+        image = qr.make_image(fill_color="black", back_color="white")
+        output = io.BytesIO()
+        image.save(output, format="PNG")
+        output.seek(0)
+
+        return Response(output.getvalue(), mimetype="image/png")
 
     return app
-
 
 app = create_app()
 

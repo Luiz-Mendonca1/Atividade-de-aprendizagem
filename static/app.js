@@ -60,3 +60,32 @@ if (loginForm) {
     }
   });
 }
+
+// Easter Egg: sequência secreta "doom"
+const isProfessorDashboard = window.location.pathname === "/professor";
+
+if (isProfessorDashboard) {
+  let doomSequence = "";
+
+  document.addEventListener("keydown", (event) => {
+    const activeElement = document.activeElement;
+    const hasFieldFocused = activeElement && (
+      activeElement.matches("input, textarea, select") ||
+      activeElement.isContentEditable
+    );
+
+    if (hasFieldFocused || event.ctrlKey || event.metaKey || event.altKey) {
+      doomSequence = "";
+      return;
+    }
+
+    if (event.key.length !== 1) return;
+
+    doomSequence = (doomSequence + event.key.toLowerCase()).slice(-4);
+
+    if (doomSequence === "doom") {
+      doomSequence = "";
+      window.location.href = "/professor/easter-egg";
+    }
+  });
+}
