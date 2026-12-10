@@ -623,7 +623,7 @@ def create_app(test_config=None):
     def professor_easter_egg_qr():
         import qrcode
 
-        meme_url = "https://imgur.com/a/homi-deixe-isso-pra-l-fQv4U7K"
+        meme_url = "https://tenor.com/pt-BR/view/homi-deixe-isso-pra-la-gif-13892007965320858245"
         qr = qrcode.QRCode(version=None, box_size=10, border=4)
         qr.add_data(meme_url)
         qr.make(fit=True)
