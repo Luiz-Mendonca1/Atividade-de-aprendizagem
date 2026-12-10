@@ -1,0 +1,60 @@
+
+{% extends "base.html" %}
+
+{% block title %}Escolher quiz | Quiz da escola{% endblock %}
+
+{% block content %}
+
+<!-- ======================================================
+COMEÇO DA ALTERAÇÃO 1
+Tela de escolha entre quiz tradicional e personalizado.
+====================================================== -->
+
+{% include "partials/user_nav.html" %}
+
+<section class="quiz-heading">
+    <p class="eyebrow">Participante: {{ student_name }}</p>
+
+    <h1>Escolha seu quiz</h1>
+
+    <p>Como você deseja estudar hoje?</p>
+</section>
+
+<section aria-label="Opções de quiz">
+
+    <!-- Opção do quiz tradicional -->
+    <article class="card">
+        <h2>Quiz tradicional</h2>
+
+        <p>
+            Responda ao quiz original da escola,
+            com as perguntas já conhecidas.
+        </p>
+
+        <a class="button-link" href="{{ url_for('quiz') }}">
+            Começar quiz tradicional
+        </a>
+    </article>
+
+
+    <!-- Opção do quiz personalizado -->
+    <article class="card">
+        <h2>Quiz personalizado</h2>
+
+        <p>
+            Escolha uma matéria e um nível de dificuldade
+            para responder perguntas feitas para sua seleção.
+        </p>
+
+        <a class="button-link" href="{{ url_for('personalized_quiz') }}">
+            Personalizar meu quiz
+        </a>
+    </article>
+
+</section>
+
+<!-- ======================================================
+FIM DA ALTERAÇÃO 1
+====================================================== -->
+
+{% endblock %}

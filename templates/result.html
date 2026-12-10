@@ -1,0 +1,57 @@
+
+{% extends "base.html" %}
+
+{% block title %}Resultado | Quiz da escola{% endblock %}
+
+{% block content %}
+
+{% include "partials/user_nav.html" %}
+
+<section class="card result-summary">
+  <p class="eyebrow">Resultado de {{ submission.student_name }}</p>
+
+  <h1>{{ submission.score }} de {{ submission.total }} acertos</h1>
+
+  <p class="score">{{ submission.percentage }}%</p>
+
+  <img
+    class="result-gif"
+    src="{{ url_for('result_gif', filename=result_gif) }}"
+    alt="Animação de feedback para {{ submission.score }} acertos"
+    loading="lazy">
+
+  <p>Confira abaixo suas respostas.</p>
+</section>
+
+<section aria-label="Correção das respostas">
+  {% for answer in submission.answers %}
+  <article class="card answer-card">
+
+    <h2>{{ loop.index }}. {{ answer.prompt }}</h2>
+
+    {% if answer.is_correct %}
+      <p class="correct">
+        Resposta: {{ answer.selected_text }} — correta!
+      </p>
+    {% else %}
+      <p class="incorrect">
+        Sua resposta: {{ answer.selected_text }}
+      </p>
+
+      <p>
+        Resposta correta:
+        <strong>{{ answer.correct_text }}</strong>
+      </p>
+    {% endif %}
+
+  </article>
+  {% endfor %}
+</section>
+
+{% if session.get('role') == 'student' %}
+  <a class="button-link" href="{{ url_for('index') }}">
+    Fazer o quiz novamente
+  </a>
+{% endif %}
+
+{% endblock %}

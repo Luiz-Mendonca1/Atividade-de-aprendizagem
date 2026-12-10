@@ -1,0 +1,20 @@
+{% if logged_user %}
+<nav class="app-user-nav" aria-label="Navegação do usuário">
+  <span class="app-user-label">
+    {{ logged_user.username }} · {{ "Professor" if is_teacher else "Aluno" }}
+  </span>
+
+  {% if is_teacher %}
+    <a class="nav-action" href="{{ url_for('teacher_dashboard') }}">Área do professor</a>
+  {% else %}
+    <button class="nav-action nav-disabled" type="button" disabled
+            aria-disabled="true" title="Disponível somente para professores">
+      Área do professor
+    </button>
+  {% endif %}
+
+  <form method="post" action="{{ url_for('logout') }}" class="logout-form">
+    <button class="nav-action logout-button" type="submit">Sair</button>
+  </form>
+</nav>
+{% endif %}

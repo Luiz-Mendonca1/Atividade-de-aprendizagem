@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Entrar | QuizEscola</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+</head>
+<body class="auth-page">
+  <main class="auth-shell">
+    <section class="auth-card">
+      <div class="brand-mark" aria-hidden="true">QuizEscola</div>
+      <p class="eyebrow">PLATAFORMA DE APRENDIZAGEM</p>
+      <h1>Bem-vindo de volta</h1>
+      <p class="subtitle">Entre com sua conta para continuar.</p>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }}">{{ message }}</div>
+        {% endfor %}
+      {% endwith %}
+      {% if error %}<div class="alert alert-error" role="alert">{{ error }}</div>{% endif %}
+
+      <form method="post" class="auth-form" id="login-form">
+        <div class="auth-field">
+          <label for="username">Usuário</label>
+          <input id="username" name="username" autocomplete="username"
+                 placeholder="Digite seu usuário" required maxlength="80"
+                 aria-describedby="username-error" aria-invalid="false"
+                 data-validation-message="Digite seu usuário.">
+          <span class="input-error" id="username-error" role="alert" hidden></span>
+        </div>
+        <div class="auth-field">
+          <label for="password">Senha</label>
+          <input id="password" type="password" name="password"
+                 autocomplete="current-password" placeholder="Digite sua senha" required
+                 aria-describedby="password-error" aria-invalid="false"
+                 data-validation-message="Digite sua senha.">
+          <span class="input-error" id="password-error" role="alert" hidden></span>
+        </div>
+        <button class="primary-button" type="submit">Entrar</button>
+      </form>
+      <p class="auth-switch">Ainda não tem uma conta? <a href="{{ url_for('register') }}">Criar cadastro</a></p>
+    </section>
+    <footer>Aprender, praticar e evoluir.</footer>
+  </main>
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</body>
+</html>
